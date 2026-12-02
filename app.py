@@ -14,7 +14,6 @@ import streamlit as st
 import numpy as np
 import pandas as pd
 import pickle
-import os
 import logging
 from typing import Tuple, Dict, Any
 from pathlib import Path
@@ -61,7 +60,7 @@ st.markdown("""
 # CONSTANTS & CONFIGURATION
 # ============================================================================
 
-MODEL_PATH = "model.pkl"
+MODEL_PATH = Path(__file__).resolve().parent / "model.pkl"
 FEATURE_NAMES = [
     'ApplicantIncome', 'CoapplicantIncome', 'LoanAmount', 'Loan_Amount_Term',
     'Credit_History', 'Gender_Female', 'Gender_Male', 'Married_No', 'Married_Yes',
@@ -103,10 +102,10 @@ def load_model() -> Any:
         pickle.UnpicklingError: If model.pkl is corrupted
     """
     try:
-        if not os.path.exists(MODEL_PATH):
+        if not MODEL_PATH.is_file():
             raise FileNotFoundError(f"Model file '{MODEL_PATH}' not found in the application directory.")
         
-        with open(MODEL_PATH, "rb") as f:
+        with MODEL_PATH.open("rb") as f:
             model = pickle.load(f)
         
         logger.info(f"✅ Model loaded successfully. Features: {model.n_features_in_}")
