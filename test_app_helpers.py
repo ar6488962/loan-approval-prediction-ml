@@ -3,6 +3,7 @@ import unittest
 import numpy as np
 
 from app import get_class_probability
+from app import validate_inputs
 
 
 class ClassProbabilityTests(unittest.TestCase):
@@ -25,6 +26,28 @@ class ClassProbabilityTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "matching one-dimensional arrays"):
             get_class_probability(classes, probabilities, "Y")
+
+
+class InputValidationTests(unittest.TestCase):
+    def test_rejects_negative_and_non_finite_amounts(self):
+        invalid_inputs = (
+            (-1, 30000, 100000, 360),
+            (30000, -1, 100000, 360),
+            (float("nan"), 5000, 100000, 360),
+            (5000, float("inf"), 100000, 360),
+            (5000, 0, float("nan"), 360),
+        )
+
+        for inputs in invalid_inputs:
+            with self.subTest(inputs=inputs):
+                self.assertFalse(validate_inputs(*inputs)[0])
+
+    def test_rejects_values_above_supported_range(self):
+        self.assertFalse(validate_inputs(1000001, 0, 100000, 360)[0])
+        self.assertFalse(validate_inputs(30000, 0, 1000001, 360)[0])
+
+    def test_accepts_valid_boundary_values(self):
+        self.assertEqual(validate_inputs(0, 500, 1, 60), (True, ""))
 
 
 if __name__ == "__main__":

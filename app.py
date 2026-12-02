@@ -136,9 +136,15 @@ def validate_inputs(income: float, coapplicant_income: float, loan_amount: float
     Returns:
         Tuple of (is_valid, error_message)
     """
-    # Check loan amount is positive
-    if loan_amount <= 0:
-        return False, "❌ Loan amount must be greater than zero."
+    for value, (minimum, maximum, label) in (
+        (income, INPUT_RANGES['income']),
+        (coapplicant_income, INPUT_RANGES['coapplicant_income']),
+        (loan_amount, INPUT_RANGES['loan_amount']),
+    ):
+        if not np.isfinite(value):
+            return False, f"❌ {label} must be a finite number."
+        if value < minimum or value > maximum:
+            return False, f"❌ {label} must be between {minimum:,.0f} and {maximum:,.0f}."
     
     # Check total income is reasonable
     total_income = income + coapplicant_income
