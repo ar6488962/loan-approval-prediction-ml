@@ -47,6 +47,13 @@ This project is implemented as an **end-to-end ML system**, including:
 
 The project is deployed as a live web app using **Streamlit**.
 
+To run it locally, install the dependencies and start the app:
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
 ### 🔹 Features of Web App:
 
 * Interactive input form (all applicant details)
