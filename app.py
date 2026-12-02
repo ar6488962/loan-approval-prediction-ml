@@ -24,8 +24,7 @@ from pathlib import Path
 # ============================================================================
 
 # Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+
 
 # Set page configuration
 st.set_page_config(
