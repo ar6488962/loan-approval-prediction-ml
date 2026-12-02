@@ -180,6 +180,20 @@ def encode_categorical_features(gender: str, married: str, dependents: str,
     Returns:
         List of encoded features
     """
+    category_values = (
+        ("gender", gender, ("Female", "Male")),
+        ("marital status", married, ("No", "Yes")),
+        ("dependents", dependents, ("0", "1", "2", "3+")),
+        ("education", education, ("Graduate", "Not Graduate")),
+        ("employment status", self_employed, ("No", "Yes")),
+        ("property area", property_area, ("Rural", "Semiurban", "Urban")),
+    )
+    for label, value, options in category_values:
+        if value not in options:
+            raise ValueError(
+                f"Invalid {label} {value!r}; expected one of: {', '.join(options)}."
+            )
+
     features = []
     
     # Gender encoding (5-6)

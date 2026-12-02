@@ -3,6 +3,7 @@ import unittest
 import numpy as np
 
 from app import get_class_probability
+from app import encode_categorical_features
 from app import validate_inputs
 
 
@@ -48,6 +49,26 @@ class InputValidationTests(unittest.TestCase):
 
     def test_accepts_valid_boundary_values(self):
         self.assertEqual(validate_inputs(0, 500, 1, 60), (True, ""))
+
+
+class CategoricalEncodingTests(unittest.TestCase):
+    def test_rejects_unknown_value_in_each_category(self):
+        valid_values = ["Female", "No", "0", "Graduate", "No", "Urban"]
+        category_names = (
+            "gender",
+            "marital status",
+            "dependents",
+            "education",
+            "employment status",
+            "property area",
+        )
+
+        for index, category_name in enumerate(category_names):
+            invalid_values = valid_values.copy()
+            invalid_values[index] = "Unknown"
+            with self.subTest(category=category_name):
+                with self.assertRaisesRegex(ValueError, f"Invalid {category_name}"):
+                    encode_categorical_features(*invalid_values)
 
 
 if __name__ == "__main__":
