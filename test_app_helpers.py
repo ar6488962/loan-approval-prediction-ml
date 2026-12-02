@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from app import FEATURE_NAMES
+from app import LOAN_TERMS
 from app import get_class_probability
 from app import encode_categorical_features
 from app import validate_inputs
@@ -52,6 +53,13 @@ class InputValidationTests(unittest.TestCase):
 
     def test_accepts_valid_boundary_values(self):
         self.assertEqual(validate_inputs(0, 500, 1, 60), (True, ""))
+
+    def test_only_supported_loan_terms_are_accepted(self):
+        for term in LOAN_TERMS:
+            with self.subTest(term=term):
+                self.assertTrue(validate_inputs(5000, 0, 100000, term)[0])
+
+        self.assertFalse(validate_inputs(5000, 0, 100000, 90)[0])
 
 
 class CategoricalEncodingTests(unittest.TestCase):

@@ -77,6 +77,7 @@ INPUT_RANGES = {
     'loan_amount': (1, 1000000, 'Loan Amount'),  # Minimum 1 (not 0)
     'loan_term': (12, 480, 'Loan Term'),
 }
+LOAN_TERMS = (60, 120, 180, 240, 360)
 
 # Business rules thresholds
 BUSINESS_RULES = {
@@ -168,7 +169,7 @@ def validate_inputs(income: float, coapplicant_income: float, loan_amount: float
         return False, "❌ Total monthly income must be at least ₹500."
     
     # Check loan term is valid
-    if loan_term not in [60, 120, 180, 240, 360]:
+    if loan_term not in LOAN_TERMS:
         return False, "❌ Invalid loan term selected."
     
     # Check income to loan ratio is reasonable
@@ -467,8 +468,8 @@ def main():
         
         income = st.number_input(
             "Applicant Income (Monthly, in currency units)",
-            min_value=0,
-            max_value=1000000,
+            min_value=INPUT_RANGES['income'][0],
+            max_value=INPUT_RANGES['income'][1],
             value=5000,
             step=100,
             help="Monthly salary of the applicant (Typical: ₹2,000 - ₹50,000)"
@@ -476,8 +477,8 @@ def main():
         
         coapplicant_income = st.number_input(
             "Co-applicant Income (Monthly, in currency units)",
-            min_value=0,
-            max_value=1000000,
+            min_value=INPUT_RANGES['coapplicant_income'][0],
+            max_value=INPUT_RANGES['coapplicant_income'][1],
             value=0,
             step=100,
             help="Monthly salary of co-applicant if applicable (Spouse, Parent, etc.)"
@@ -485,8 +486,8 @@ def main():
         
         loan_amount = st.number_input(
             "Loan Amount (in currency units)",
-            min_value=0,
-            max_value=1000000,
+            min_value=INPUT_RANGES['loan_amount'][0],
+            max_value=INPUT_RANGES['loan_amount'][1],
             value=100000,
             step=1000,
             help="Total loan amount requested (Typical: ₹50,000 - ₹500,000)"
@@ -494,7 +495,7 @@ def main():
         
         loan_term = st.selectbox(
             "Loan Amount Term (Months)",
-            [60, 120, 180, 240, 360],
+            LOAN_TERMS,
             index=4,
             help="Duration of the loan (5yr, 10yr, 15yr, 20yr, 30yr)"
         )
