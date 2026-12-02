@@ -252,15 +252,27 @@ def create_feature_vector(income: float, coapplicant_income: float, loan_amount:
     return features_df
 
 
-def apply_business_rules(model_prediction: str, model_probability: np.ndarray,
-                        income: float, coapplicant_income: float, loan_amount: float,
+def get_class_probability(classes: np.ndarray, probabilities: np.ndarray,
+                          class_label: str) -> float:
+    """Return a class probability without relying on the model's class order."""
+    if classes.ndim != 1 or probabilities.ndim != 1 or classes.shape != probabilities.shape:
+        raise ValueError("Model classes and probabilities must be matching one-dimensional arrays.")
+
+    matching_indices = np.flatnonzero(classes == class_label)
+    if matching_indices.size != 1:
+        raise ValueError(f"Expected exactly one model class matching {class_label!r}.")
+
+    return float(probabilities[matching_indices[0]])
+
+
+def apply_business_rules(model_prediction: str, income: float,
+                        coapplicant_income: float, loan_amount: float,
                         loan_term: int, credit_history: int) -> Tuple[str, str, Dict[str, float]]:
     """
     Apply business logic rules to override or validate model predictions.
     
     Args:
         model_prediction: Raw model prediction ('Y' or 'N')
-        model_probability: Model prediction probabilities
         income: Applicant's monthly income
         coapplicant_income: Co-applicant's monthly income
         loan_amount: Requested loan amount
@@ -514,11 +526,17 @@ def main():
                     
                     # Make prediction
                     prediction = model.predict(features_df)
-                    prediction_proba = model.predict_proba(features_df)
+                    class_probabilities = model.predict_proba(features_df)[0]
+                    approval_probability = get_class_probability(
+                        model.classes_, class_probabilities, "Y"
+                    )
+                    rejection_probability = get_class_probability(
+                        model.classes_, class_probabilities, "N"
+                    )
                     
                     # Apply business rules
                     final_prediction, rejection_reason, metrics = apply_business_rules(
-                        prediction[0], prediction_proba[0], income, coapplicant_income,
+                        prediction[0], income, coapplicant_income,
                         loan_amount, loan_term, credit_history
                     )
                     
@@ -549,23 +567,21 @@ def main():
             
             # Probabilities and confidence
             with result_col2:
-                approval_prob = prediction_proba[0][1] * 100
                 st.metric(
                     "Approval Probability",
-                    f"{approval_prob:.1f}%",
+                    f"{approval_probability * 100:.1f}%",
                     delta=None
                 )
             
             with result_col3:
-                confidence = max(prediction_proba[0]) * 100
+                confidence = max(class_probabilities) * 100
                 st.metric(
                     "Model Confidence",
                     f"{confidence:.1f}%",
                     delta=None
                 )
             
-            rejection_prob = prediction_proba[0][0] * 100
-            st.metric("Rejection Probability", f"{rejection_prob:.1f}%")
+            st.metric("Rejection Probability", f"{rejection_probability * 100:.1f}%")
             
             # Advanced metrics
             st.markdown("---")
@@ -612,8 +628,8 @@ def main():
                 st.json({
                     'model_prediction': prediction[0],
                     'model_probabilities': {
-                        'rejection': float(prediction_proba[0][0]),
-                        'approval': float(prediction_proba[0][1]),
+                        'rejection': rejection_probability,
+                        'approval': approval_probability,
                     },
                     'final_prediction': final_prediction,
                     'business_rules_applied': bool(rejection_reason),
