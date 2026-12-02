@@ -1,57 +1,38 @@
-import pickle
-import numpy as np
-import pandas as pd
+import unittest
 import warnings
 
-# Capture warnings
-warnings.filterwarnings('error', category=UserWarning)
+import numpy as np
+import pandas as pd
 
-model = pickle.load(open("model.pkl", "rb"))
+from app import FEATURE_NAMES
+from app import load_model
 
-print("=" * 70)
-print("TEST: Prediction with DataFrame (WITH feature names)")
-print("=" * 70)
 
-# Create a test feature vector as a DataFrame with feature names
-feature_names = [
-    'ApplicantIncome', 'CoapplicantIncome', 'LoanAmount', 'Loan_Amount_Term', 
-    'Credit_History', 'Gender_Female', 'Gender_Male', 'Married_No', 'Married_Yes',
-    'Dependents_0', 'Dependents_1', 'Dependents_2', 'Dependents_3+',
-    'Education_Graduate', 'Education_Not Graduate', 'Self_Employed_No', 'Self_Employed_Yes',
-    'Property_Area_Rural', 'Property_Area_Semiurban', 'Property_Area_Urban'
-]
+TEST_VALUES = [30000, 0, 100000, 360, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1]
 
-test_values = [30000, 0, 100000, 360, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1]
 
-# Using DataFrame with feature names (NEW METHOD)
-features_df = pd.DataFrame([test_values], columns=feature_names)
+class FeatureNameWarningTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = load_model()
 
-try:
-    pred = model.predict(features_df)
-    proba = model.predict_proba(features_df)
-    print(f"✅ NO WARNINGS! Prediction successful with DataFrame")
-    print(f"   Prediction: {pred[0]}")
-    print(f"   Probabilities: {proba[0]}")
-except UserWarning as e:
-    print(f"❌ WARNING OCCURRED: {e}")
+    def test_dataframe_with_feature_names_predicts_without_warnings(self):
+        features = pd.DataFrame([TEST_VALUES], columns=FEATURE_NAMES)
 
-print("\n" + "=" * 70)
-print("TEST: Prediction with NumPy Array (WITHOUT feature names)")
-print("=" * 70)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", UserWarning)
+            predictions = self.model.predict(features)
+            probabilities = self.model.predict_proba(features)
 
-# Using numpy array without feature names (OLD METHOD)
-features_array = np.array(test_values).reshape(1, -1)
+        self.assertEqual(predictions.shape, (1,))
+        self.assertEqual(probabilities.shape, (1, 2))
 
-try:
-    pred = model.predict(features_array)
-    proba = model.predict_proba(features_array)
-    print(f"❌ OLD METHOD: This should have warnings...")
-    print(f"   Prediction: {pred[0]}")
-except UserWarning as e:
-    print(f"✅ WARNING DETECTED (as expected): {e}")
+    def test_array_without_feature_names_warns(self):
+        features = np.array(TEST_VALUES).reshape(1, -1)
 
-print("\n" + "=" * 70)
-print("CONCLUSION")
-print("=" * 70)
-print("✅ Using DataFrame with feature names ELIMINATES the sklearn warnings!")
-print("✅ The fix in app.py resolves all the warning issues.")
+        with self.assertWarns(UserWarning):
+            self.model.predict(features)
+
+
+if __name__ == "__main__":
+    unittest.main()
