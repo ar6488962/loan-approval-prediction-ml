@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import pickle
 import logging
-from typing import Tuple, Dict, Any
+from typing import Any, Dict, List, Sequence, Tuple
 from pathlib import Path
 
 # ============================================================================
@@ -61,7 +61,7 @@ st.markdown("""
 # ============================================================================
 
 MODEL_PATH = Path(__file__).resolve().parent / "model.pkl"
-FEATURE_NAMES = [
+FEATURE_NAMES: List[str] = [
     'ApplicantIncome', 'CoapplicantIncome', 'LoanAmount', 'Loan_Amount_Term',
     'Credit_History', 'Gender_Female', 'Gender_Male', 'Married_No', 'Married_Yes',
     'Dependents_0', 'Dependents_1', 'Dependents_2', 'Dependents_3+',
@@ -71,16 +71,16 @@ FEATURE_NAMES = [
 ]
 
 # Input validation ranges
-INPUT_RANGES = {
+INPUT_RANGES: Dict[str, Tuple[int, int, str]] = {
     'income': (0, 1000000, 'Monthly Income'),
     'coapplicant_income': (0, 1000000, 'Co-applicant Income'),
     'loan_amount': (1, 1000000, 'Loan Amount'),  # Minimum 1 (not 0)
     'loan_term': (12, 480, 'Loan Term'),
 }
-LOAN_TERMS = (60, 120, 180, 240, 360)
+LOAN_TERMS: Tuple[int, ...] = (60, 120, 180, 240, 360)
 
 # Business rules thresholds
-BUSINESS_RULES = {
+BUSINESS_RULES: Dict[str, float] = {
     'min_income_for_high_loan': 5000,
     'high_loan_threshold': 100000,
     'max_loan_to_income_ratio': 4.0,
@@ -182,7 +182,7 @@ def validate_inputs(income: float, coapplicant_income: float, loan_amount: float
 
 def encode_categorical_features(gender: str, married: str, dependents: str,
                                education: str, self_employed: str,
-                               property_area: str) -> list:
+                               property_area: str) -> List[int]:
     """
     Encode categorical features using one-hot encoding.
     
@@ -211,7 +211,7 @@ def encode_categorical_features(gender: str, married: str, dependents: str,
                 f"Invalid {label} {value!r}; expected one of: {', '.join(options)}."
             )
 
-    features = []
+    features: List[int] = []
     
     # Gender encoding (5-6)
     features.extend([
@@ -256,7 +256,8 @@ def encode_categorical_features(gender: str, married: str, dependents: str,
 
 
 def create_feature_vector(income: float, coapplicant_income: float, loan_amount: float,
-                         loan_term: int, credit_history: int, categorical_features: list) -> pd.DataFrame:
+                         loan_term: int, credit_history: int,
+                         categorical_features: Sequence[int]) -> pd.DataFrame:
     """
     Create a feature vector DataFrame with proper structure for model prediction.
     
@@ -272,7 +273,7 @@ def create_feature_vector(income: float, coapplicant_income: float, loan_amount:
         DataFrame with all features in correct format
     """
     # Build numeric features (0-4)
-    features_list = [
+    features_list: List[float] = [
         income,
         coapplicant_income,
         loan_amount,
@@ -322,7 +323,7 @@ def apply_business_rules(model_prediction: str, income: float,
     total_income = income + coapplicant_income
     final_prediction = model_prediction
     rejection_reason = ""
-    metrics = {
+    metrics: Dict[str, float] = {
         'total_income': total_income,
         'loan_to_income': 0,
         'monthly_emi': 0,
