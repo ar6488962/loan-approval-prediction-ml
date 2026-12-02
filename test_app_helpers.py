@@ -1,10 +1,13 @@
 import unittest
+from types import SimpleNamespace
 
 import numpy as np
 
+from app import FEATURE_NAMES
 from app import get_class_probability
 from app import encode_categorical_features
 from app import validate_inputs
+from app import validate_model_features
 
 
 class ClassProbabilityTests(unittest.TestCase):
@@ -69,6 +72,42 @@ class CategoricalEncodingTests(unittest.TestCase):
             with self.subTest(category=category_name):
                 with self.assertRaisesRegex(ValueError, f"Invalid {category_name}"):
                     encode_categorical_features(*invalid_values)
+
+
+class ModelFeatureValidationTests(unittest.TestCase):
+    def test_accepts_expected_model_feature_schema(self):
+        model = SimpleNamespace(
+            n_features_in_=len(FEATURE_NAMES),
+            feature_names_in_=np.array(FEATURE_NAMES),
+        )
+
+        validate_model_features(model)
+
+    def test_rejects_wrong_feature_count(self):
+        model = SimpleNamespace(
+            n_features_in_=len(FEATURE_NAMES) + 1,
+            feature_names_in_=np.array(FEATURE_NAMES),
+        )
+
+        with self.assertRaisesRegex(ValueError, "must expect"):
+            validate_model_features(model)
+
+    def test_rejects_wrong_feature_order_even_when_count_matches(self):
+        wrong_order = FEATURE_NAMES.copy()
+        wrong_order[0], wrong_order[1] = wrong_order[1], wrong_order[0]
+        model = SimpleNamespace(
+            n_features_in_=len(FEATURE_NAMES),
+            feature_names_in_=np.array(wrong_order),
+        )
+
+        with self.assertRaisesRegex(ValueError, "names or order"):
+            validate_model_features(model)
+
+    def test_requires_named_features(self):
+        model = SimpleNamespace(n_features_in_=len(FEATURE_NAMES))
+
+        with self.assertRaisesRegex(ValueError, "include feature names"):
+            validate_model_features(model)
 
 
 if __name__ == "__main__":

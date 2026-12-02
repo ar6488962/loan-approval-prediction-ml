@@ -89,6 +89,21 @@ BUSINESS_RULES = {
 # HELPER FUNCTIONS
 # ============================================================================
 
+def validate_model_features(model: Any) -> None:
+    """Ensure the loaded model matches the feature schema used by this app."""
+    expected_count = len(FEATURE_NAMES)
+    if getattr(model, "n_features_in_", None) != expected_count:
+        raise ValueError(
+            f"Model must expect {expected_count} features to match the application."
+        )
+
+    model_feature_names = getattr(model, "feature_names_in_", None)
+    if model_feature_names is None:
+        raise ValueError("Model must include feature names to verify input column order.")
+    if list(model_feature_names) != FEATURE_NAMES:
+        raise ValueError("Model feature names or order do not match the application schema.")
+
+
 @st.cache_resource
 def load_model() -> Any:
     """
@@ -108,6 +123,7 @@ def load_model() -> Any:
         with MODEL_PATH.open("rb") as f:
             model = pickle.load(f)
         
+        validate_model_features(model)
         logger.info(f"✅ Model loaded successfully. Features: {model.n_features_in_}")
         return model
         
